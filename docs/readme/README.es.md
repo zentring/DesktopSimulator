@@ -78,6 +78,7 @@ Al iniciarse, la aplicación se conecta automáticamente y normalmente no pide n
 | <img src="../images/icons/screenshot.png" width="24" alt="screenshot"> | Captura de pantalla en el escritorio |
 | <img src="../images/icons/ai-agent.png" width="24" alt="ai-agent"> | Ajustes del control por IA |
 | <img src="../images/icons/pause-ai.png" width="24" alt="pause-ai"> | Pausar o reanudar el control por IA |
+| <img src="../images/icons/settings.png" width="24" alt="settings"> | Configuración |
 
 - La tecla Windows y `Alt+Tab` van directamente a la sesión mientras la ventana RDP tiene el foco.
 - **Idioma**: sigue el orden de los idiomas de visualización de Windows y usa el primero compatible; si ninguno lo es, inglés. `--lang=<etiqueta>` lo fuerza: `en`, `zh-TW`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt-BR`, `ru`.
@@ -99,9 +100,9 @@ Una herramienta de IA trabaja dentro de la Child Session, un escritorio separado
 
 ### Configurar con una herramienta de IA
 
-Péguelo en Claude Code, Codex CLI o Gemini CLI. Descarga e instala DesktopSimulator por sí misma y comprueba la descarga con el SHA-256 de la versión. Normalmente no necesita nada de usted; solo si Windows le pide su contraseña (véase Uso) se detiene y se la solicita. Pasos manuales: [configuración](../ai-setup.md).
+Péguelo en Claude Code, Codex CLI o Gemini CLI. Descarga e instala DesktopSimulator por sí misma y comprueba la descarga con el SHA-256 de la versión. La primera vez puede requerir su intervención: confirme la habilitación de Child Sessions (y el aviso de UAC, si aparece) e introduzca su contraseña si Windows la pide (véase Uso). La herramienta se detiene entonces y se lo solicita. Pasos manuales: [configuración](../ai-setup.md).
 
-**Qué hace el prompt:** descarga el zip de la versión desde GitHub y verifica su SHA-256 con la suma de comprobación publicada junto a la versión; copia `DesktopSimulator.exe`, `sessionctl.exe` y `SessionAgent.exe` en `%LOCALAPPDATA%\DesktopSimulator\bin`; registra una tarea de inicio de sesión por usuario que arranca el agente solo dentro de una Child Session; y registra en su herramienta de IA un servidor MCP llamado `desktop-simulator`. Para quitarlo: use el botón Quitar de la configuración de DesktopSimulator, borre esa carpeta y ejecute `mcp remove desktop-simulator` de su herramienta.
+**Qué hace el prompt:** descarga el zip de la versión desde GitHub y verifica su SHA-256 con la suma de comprobación publicada junto a la versión; copia `DesktopSimulator.exe`, `sessionctl.exe` y `SessionAgent.exe` en `%LOCALAPPDATA%\DesktopSimulator\bin`; registra una tarea de inicio de sesión por usuario que arranca el agente solo dentro de una Child Session; instala la skill `desktop-simulator` si la herramienta admite skills; y registra en su herramienta de IA un servidor MCP llamado `desktop-simulator`. Para quitarlo: use el botón Quitar de la configuración de DesktopSimulator, borre esa carpeta y ejecute `mcp remove desktop-simulator` de su herramienta. Borre también la carpeta de la skill `desktop-simulator` si se instaló.
 
 ```text
 Set up DesktopSimulator AI control. Follow https://raw.githubusercontent.com/zentring/DesktopSimulator/main/docs/ai-setup.md
@@ -130,9 +131,9 @@ Never log out of the Child Session unless I ask.
 ## Requisitos
 
 - Windows 8.1 o posterior, incluida la edición Home; desarrollado en Windows 11 y probado también en Windows 8.1 y 10. En Home, la página de configuración de Escritorio remoto indica que no es compatible, pero las Child Sessions funcionan igualmente
-- Conexiones de Escritorio remoto no deshabilitadas (el valor de registro `fDenyTSConnections` es 0, el valor predeterminado). No se necesitan herramientas como RDP Wrapper
-- **Child Sessions** habilitadas. La aplicación comprueba los dos primeros puntos al iniciar e indica en la ventana qué falta
-- Una sesión iniciada con contraseña de cuenta.
+- Salvo en Home: Escritorio remoto activado (Configuración > Sistema > Escritorio remoto; el valor de registro `fDenyTSConnections` es 0). Windows lo trae desactivado. No se necesitan herramientas como RDP Wrapper
+- **Child Sessions** habilitadas; si no lo están, la aplicación ofrece habilitarlas al iniciar. Salvo en Home, también comprueba la configuración de Escritorio remoto e indica en la ventana si está desactivado
+- La contraseña de la cuenta solo hace falta cuando Windows no puede iniciar sesión por sí mismo en la Child Session. Se escribe en la ventana Seguridad de Windows y nunca llega a DesktopSimulator
 
 <details>
 <summary>Comprobar y habilitar las Child Sessions</summary>
@@ -142,17 +143,17 @@ Microsoft documenta solo la vía por API, sin ningún interruptor en la configur
 Comprobar (privilegios estándar):
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
+Add-Type -Namespace Wts -Name ChildSessionQuery -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
 $enabled = $false
-[void][Wts.Api]::WTSIsChildSessionsEnabled([ref]$enabled)
+[void][Wts.ChildSessionQuery]::WTSIsChildSessionsEnabled([ref]$enabled)
 $enabled
 ```
 
 Habilitar y, después, cerrar sesión y volver a iniciarla. La documentación exige derechos de administrador; en las pruebas también funcionó desde una cuenta sin elevación en Windows 11 Home (compilación 26300):
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
-[Wts.Api]::WTSEnableChildSessions($true)
+Add-Type -Namespace Wts -Name ChildSessionEnable -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
+[Wts.ChildSessionEnable]::WTSEnableChildSessions($true)
 ```
 
 </details>
@@ -183,3 +184,5 @@ El resultado es `bin\x64\Release\DesktopSimulator.exe`. El CRT y ATL se enlazan 
 Este proyecto no está afiliado a Microsoft. Windows y Visual Studio son marcas comerciales de Microsoft Corporation.
 
 El fondo de pantalla de la captura es un fan art de Blue Archive. Los derechos pertenecen al creador original y a los titulares de los derechos, y quedan fuera de la licencia MIT de este proyecto.
+
+Los nombres y logotipos de Claude, Codex y Gemini pertenecen a sus propietarios; consulte [TRADEMARKS.md](../../TRADEMARKS.md).

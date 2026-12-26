@@ -78,6 +78,7 @@ flowchart LR
 | <img src="../images/icons/screenshot.png" width="24" alt="screenshot"> | 截圖到桌面 |
 | <img src="../images/icons/ai-agent.png" width="24" alt="ai-agent"> | AI 操控設定 |
 | <img src="../images/icons/pause-ai.png" width="24" alt="pause-ai"> | 暫停或恢復 AI 操控 |
+| <img src="../images/icons/settings.png" width="24" alt="settings"> | 設定 |
 
 - Win 鍵與 Alt＋Tab 在 RDP 視窗有焦點時直接送進遠端。
 - **語言**依 Windows 設定的顯示語言順序，取第一個有支援的，都沒有則用英文。命令列加 `--lang=<標籤>` 可強制指定：`en`、`zh-TW`、`zh-CN`、`ja`、`ko`、`es`、`fr`、`de`、`pt-BR`、`ru`。
@@ -99,9 +100,9 @@ AI 工具在 Child Session 裡工作：同一個帳號的獨立桌面，檔案�
 
 ### 用 AI 工具設定
 
-貼到 Claude Code、Codex CLI 或 Gemini CLI。AI 會自己下載並安裝 DesktopSimulator，並用發行版的 SHA-256 檢查下載內容。正常情況不需要你動手，只有 Windows 要你輸入密碼時（見使用），它才會停下來請你操作。手動步驟：[設定方式](../ai-setup.md)。
+貼到 Claude Code、Codex CLI 或 Gemini CLI。AI 會自己下載並安裝 DesktopSimulator，並用發行版的 SHA-256 檢查下載內容。首次使用可能需要你動手：確認啟用 Child Session（出現 UAC 時一併同意），Windows 要求密碼時輸入密碼（見使用），AI 會停下來請你操作。手動步驟：[設定方式](../ai-setup.md)。
 
-**提示詞做了什麼：** 從 GitHub 下載發行版 zip，並用發行版附的校驗碼驗證 SHA-256；把 `DesktopSimulator.exe`、`sessionctl.exe`、`SessionAgent.exe` 複製到 `%LOCALAPPDATA%\DesktopSimulator\bin`；註冊一個每位使用者的登入工作，只在 Child Session 內啟動代理程式；在你的 AI 工具中註冊名為 `desktop-simulator` 的 MCP 伺服器。要移除：在 DesktopSimulator 的設定按「移除」、刪除該資料夾，並執行你的工具的 `mcp remove desktop-simulator`。
+**提示詞做了什麼：** 從 GitHub 下載發行版 zip，並用發行版附的校驗碼驗證 SHA-256；把 `DesktopSimulator.exe`、`sessionctl.exe`、`SessionAgent.exe` 複製到 `%LOCALAPPDATA%\DesktopSimulator\bin`；註冊一個每位使用者的登入工作，只在 Child Session 內啟動代理程式；工具支援技能時安裝 `desktop-simulator` 技能；在你的 AI 工具中註冊名為 `desktop-simulator` 的 MCP 伺服器。要移除：在 DesktopSimulator 的設定按「移除」、刪除該資料夾，並執行你的工具的 `mcp remove desktop-simulator`。有安裝技能的話，一併刪除 `desktop-simulator` 技能資料夾。
 
 ```text
 Set up DesktopSimulator AI control. Follow https://raw.githubusercontent.com/zentring/DesktopSimulator/main/docs/ai-setup.md
@@ -130,9 +131,9 @@ Never log out of the Child Session unless I ask.
 ## 需求
 
 - Windows 8.1 以上（含家用版；在 Windows 11 上開發，並在 Windows 8.1、10 上測試。家用版的「遠端桌面」設定頁雖顯示不支援，Child Session 仍可使用）
-- 遠端桌面連線未被停用（登錄 `fDenyTSConnections` 為 0，預設即是）。不需要 RDP Wrapper 一類的修改工具
-- 已啟用 **Child Session**。啟動時會檢查前兩項，沒滿足會在視窗內說明
-- 以帳號密碼登入的工作階段。
+- 家用版以外：遠端桌面已開啟（「設定 > 系統 > 遠端桌面」，登錄 `fDenyTSConnections` 為 0）。Windows 預設為關閉。不需要 RDP Wrapper 一類的修改工具
+- 已啟用 **Child Session**；尚未啟用時，啟動時會詢問是否啟用。家用版以外也會檢查遠端桌面設定，未開啟時在視窗內說明
+- 帳號密碼僅在 Windows 無法自動登入 Child Session 時需要，輸入在 Windows 自己的安全性視窗，不會交給 DesktopSimulator
 
 <details>
 <summary>檢查與啟用 Child Session</summary>
@@ -142,17 +143,17 @@ Never log out of the Child Session unless I ask.
 檢查（一般權限）：
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
+Add-Type -Namespace Wts -Name ChildSessionQuery -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
 $enabled = $false
-[void][Wts.Api]::WTSIsChildSessionsEnabled([ref]$enabled)
+[void][Wts.ChildSessionQuery]::WTSIsChildSessionsEnabled([ref]$enabled)
 $enabled
 ```
 
 啟用，之後登出再登入。文件註明需要系統管理員；實測在 Windows 11 家用版（26300）以未提升權限的帳號也成功：
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
-[Wts.Api]::WTSEnableChildSessions($true)
+Add-Type -Namespace Wts -Name ChildSessionEnable -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
+[Wts.ChildSessionEnable]::WTSEnableChildSessions($true)
 ```
 
 </details>

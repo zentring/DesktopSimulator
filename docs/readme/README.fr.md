@@ -78,6 +78,7 @@ Au lancement, l'application se connecte automatiquement et ne demande normalemen
 | <img src="../images/icons/screenshot.png" width="24" alt="screenshot"> | Capture d'écran vers le bureau |
 | <img src="../images/icons/ai-agent.png" width="24" alt="ai-agent"> | Paramètres du contrôle par IA |
 | <img src="../images/icons/pause-ai.png" width="24" alt="pause-ai"> | Suspendre ou reprendre le contrôle par IA |
+| <img src="../images/icons/settings.png" width="24" alt="settings"> | Paramètres |
 
 - La touche Windows et `Alt+Tab` vont directement dans la session lorsque la fenêtre RDP a le focus.
 - **Langue** : suit l'ordre des langues d'affichage de Windows et prend la première prise en charge, sinon l'anglais. `--lang=<balise>` l'impose : `en`, `zh-TW`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt-BR`, `ru`.
@@ -99,9 +100,9 @@ Un outil d’IA travaille dans la Child Session, un bureau distinct du même com
 
 ### Configurer avec un outil d’IA
 
-À coller dans Claude Code, Codex CLI ou Gemini CLI. Elle télécharge et installe DesktopSimulator elle-même, en vérifiant le téléchargement avec le SHA-256 de la version. Normalement rien n'est requis de votre part ; seulement si Windows demande votre mot de passe (voir Utilisation), elle s'arrête et vous le demande. Étapes manuelles : [configuration](../ai-setup.md).
+À coller dans Claude Code, Codex CLI ou Gemini CLI. Elle télécharge et installe DesktopSimulator elle-même, en vérifiant le téléchargement avec le SHA-256 de la version. La première utilisation peut demander votre intervention : confirmez l'activation des Child Sessions (et l'invite UAC, le cas échéant) et saisissez votre mot de passe si Windows le demande (voir Utilisation). L'outil s'arrête alors et vous le demande. Étapes manuelles : [configuration](../ai-setup.md).
 
-**Ce que fait le prompt :** télécharge le zip de la version depuis GitHub et vérifie son SHA-256 avec la somme de contrôle publiée avec la version ; copie `DesktopSimulator.exe`, `sessionctl.exe` et `SessionAgent.exe` dans `%LOCALAPPDATA%\DesktopSimulator\bin` ; enregistre une tâche d'ouverture de session par utilisateur qui ne démarre l'agent que dans une Child Session ; enregistre dans votre outil d'IA un serveur MCP nommé `desktop-simulator`. Pour le retirer : bouton Supprimer dans les paramètres de DesktopSimulator, suppression de ce dossier, puis `mcp remove desktop-simulator` de votre outil.
+**Ce que fait le prompt :** télécharge le zip de la version depuis GitHub et vérifie son SHA-256 avec la somme de contrôle publiée avec la version ; copie `DesktopSimulator.exe`, `sessionctl.exe` et `SessionAgent.exe` dans `%LOCALAPPDATA%\DesktopSimulator\bin` ; enregistre une tâche d'ouverture de session par utilisateur qui ne démarre l'agent que dans une Child Session ; installe la skill `desktop-simulator` si l'outil gère les skills ; enregistre dans votre outil d'IA un serveur MCP nommé `desktop-simulator`. Pour le retirer : bouton Supprimer dans les paramètres de DesktopSimulator, suppression de ce dossier, puis `mcp remove desktop-simulator` de votre outil. Supprimez aussi le dossier de la skill `desktop-simulator` si elle a été installée.
 
 ```text
 Set up DesktopSimulator AI control. Follow https://raw.githubusercontent.com/zentring/DesktopSimulator/main/docs/ai-setup.md
@@ -130,9 +131,9 @@ Never log out of the Child Session unless I ask.
 ## Prérequis
 
 - Windows 8.1 ou ultérieur, édition Famille comprise ; développé sous Windows 11 et également testé sous Windows 8.1 et 10. Sur l'édition Famille, la page de paramètres Bureau à distance indique que la fonction n'est pas prise en charge, mais les Child Sessions fonctionnent quand même
-- Connexions Bureau à distance non désactivées (la valeur de registre `fDenyTSConnections` vaut 0, valeur par défaut). Des outils tels que RDP Wrapper ne sont pas nécessaires
-- **Child Sessions** activées. L'application vérifie les deux premiers points au démarrage et indique dans la fenêtre ce qui manque
-- Une session ouverte avec un mot de passe de compte.
+- Hors édition Famille : Bureau à distance activé (Paramètres > Système > Bureau à distance ; la valeur de registre `fDenyTSConnections` vaut 0). Windows le désactive par défaut. Des outils tels que RDP Wrapper ne sont pas nécessaires
+- **Child Sessions** activées ; sinon, l'application propose de les activer au démarrage. Hors édition Famille, elle vérifie aussi le réglage Bureau à distance et indique dans la fenêtre s'il est désactivé
+- Le mot de passe du compte n'est nécessaire que lorsque Windows ne peut pas ouvrir lui-même la Child Session. Il se saisit dans la fenêtre Sécurité Windows et n'est jamais transmis à DesktopSimulator
 
 <details>
 <summary>Vérifier et activer les Child Sessions</summary>
@@ -142,17 +143,17 @@ Microsoft ne documente que la voie par API, sans commutateur dans les paramètre
 Vérification (privilèges standard) :
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
+Add-Type -Namespace Wts -Name ChildSessionQuery -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
 $enabled = $false
-[void][Wts.Api]::WTSIsChildSessionsEnabled([ref]$enabled)
+[void][Wts.ChildSessionQuery]::WTSIsChildSessionsEnabled([ref]$enabled)
 $enabled
 ```
 
 Activation, puis déconnexion et reconnexion. La documentation exige des droits d'administrateur ; lors des tests, l'opération a aussi réussi depuis un compte non élevé sur Windows 11 Famille (build 26300) :
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
-[Wts.Api]::WTSEnableChildSessions($true)
+Add-Type -Namespace Wts -Name ChildSessionEnable -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
+[Wts.ChildSessionEnable]::WTSEnableChildSessions($true)
 ```
 
 </details>
@@ -183,3 +184,5 @@ Le résultat est `bin\x64\Release\DesktopSimulator.exe`. Le CRT et ATL sont lié
 Ce projet n'est pas affilié à Microsoft. Windows et Visual Studio sont des marques de Microsoft Corporation.
 
 Le fond d'écran de la capture est un fan art de Blue Archive. Les droits appartiennent au créateur d'origine et aux ayants droit, et sont en dehors de la licence MIT de ce projet.
+
+Les noms et logos de Claude, Codex et Gemini appartiennent à leurs propriétaires ; voir [TRADEMARKS.md](../../TRADEMARKS.md).

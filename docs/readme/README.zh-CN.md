@@ -78,6 +78,7 @@ flowchart LR
 | <img src="../images/icons/screenshot.png" width="24" alt="screenshot"> | 截图到桌面 |
 | <img src="../images/icons/ai-agent.png" width="24" alt="ai-agent"> | AI 操控设置 |
 | <img src="../images/icons/pause-ai.png" width="24" alt="pause-ai"> | 暂停或恢复 AI 操控 |
+| <img src="../images/icons/settings.png" width="24" alt="settings"> | 设置 |
 
 - RDP 窗口取得焦点时，Windows 键与 `Alt+Tab` 会直接送入会话。
 - **语言**依 Windows 设置的显示语言顺序，取第一个受支持的，都没有则使用英文。命令行加 `--lang=<标签>` 可强制指定：`en`、`zh-TW`、`zh-CN`、`ja`、`ko`、`es`、`fr`、`de`、`pt-BR`、`ru`。
@@ -99,9 +100,9 @@ AI 工具在 Child Session 里工作：同一个账号的独立桌面，文件�
 
 ### 用 AI 工具设置
 
-粘贴到 Claude Code、Codex CLI 或 Gemini CLI。AI 会自己下载并安装 DesktopSimulator，并用发行版的 SHA-256 检查下载内容。正常情况下不需要你动手，只有 Windows 要你输入密码时（见使用），它才会停下来请你操作。手动步骤：[设置方式](../ai-setup.md)。
+粘贴到 Claude Code、Codex CLI 或 Gemini CLI。AI 会自己下载并安装 DesktopSimulator，并用发行版的 SHA-256 检查下载内容。首次使用可能需要你操作：确认启用 Child Session（出现 UAC 时一并同意），Windows 要求密码时输入密码（见使用），AI 会停下来请你操作。手动步骤：[设置方式](../ai-setup.md)。
 
-**提示词做了什么：** 从 GitHub 下载发行版 zip，并用发行版附带的校验和验证 SHA-256；把 `DesktopSimulator.exe`、`sessionctl.exe`、`SessionAgent.exe` 复制到 `%LOCALAPPDATA%\DesktopSimulator\bin`；注册一个按用户的登录任务，只在 Child Session 内启动代理程序；在你的 AI 工具中注册名为 `desktop-simulator` 的 MCP 服务器。要移除：在 DesktopSimulator 的设置中点“移除”、删除该文件夹，并运行你的工具的 `mcp remove desktop-simulator`。
+**提示词做了什么：** 从 GitHub 下载发行版 zip，并用发行版附带的校验和验证 SHA-256；把 `DesktopSimulator.exe`、`sessionctl.exe`、`SessionAgent.exe` 复制到 `%LOCALAPPDATA%\DesktopSimulator\bin`；注册一个按用户的登录任务，只在 Child Session 内启动代理程序；工具支持技能时安装 `desktop-simulator` 技能；在你的 AI 工具中注册名为 `desktop-simulator` 的 MCP 服务器。要移除：在 DesktopSimulator 的设置中点“移除”、删除该文件夹，并运行你的工具的 `mcp remove desktop-simulator`。如果安装过技能，一并删除 `desktop-simulator` 技能文件夹。
 
 ```text
 Set up DesktopSimulator AI control. Follow https://raw.githubusercontent.com/zentring/DesktopSimulator/main/docs/ai-setup.md
@@ -130,9 +131,9 @@ Never log out of the Child Session unless I ask.
 ## 系统需求
 
 - Windows 8.1 以上，包含家庭版；在 Windows 11 上开发，并在 Windows 8.1、10 上测试。在家庭版上，远程桌面设置页会显示不支持，但 Child Session 仍可使用
-- 未禁用远程桌面连接（注册表值 `fDenyTSConnections` 为 0，即默认值）。不需要 RDP Wrapper 之类的工具
-- 已启用 **Child Sessions**。应用在启动时检查前两项，并在窗口中说明缺少的项目
-- 以账户密码登录的会话。
+- 家庭版以外：远程桌面已开启（“设置 > 系统 > 远程桌面”，注册表值 `fDenyTSConnections` 为 0）。Windows 默认关闭。不需要 RDP Wrapper 之类的工具
+- 已启用 **Child Sessions**；尚未启用时，应用启动时会询问是否启用。家庭版以外也会检查远程桌面设置，未开启时在窗口中说明
+- 账户密码仅在 Windows 无法自动登录 Child Session 时需要，输入在 Windows 自己的安全中心窗口，不会交给 DesktopSimulator
 
 <details>
 <summary>检查并启用 Child Sessions</summary>
@@ -142,17 +143,17 @@ Microsoft 只记载了 API 途径，没有设置开关：[`WTSEnableChildSession
 检查（标准权限）：
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
+Add-Type -Namespace Wts -Name ChildSessionQuery -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
 $enabled = $false
-[void][Wts.Api]::WTSIsChildSessionsEnabled([ref]$enabled)
+[void][Wts.ChildSessionQuery]::WTSIsChildSessionsEnabled([ref]$enabled)
 $enabled
 ```
 
 启用后，需注销并重新登录。文档要求管理员权限；实测在 Windows 11 家庭版（build 26300）上，非提升权限的账户也能成功：
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
-[Wts.Api]::WTSEnableChildSessions($true)
+Add-Type -Namespace Wts -Name ChildSessionEnable -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
+[Wts.ChildSessionEnable]::WTSEnableChildSessions($true)
 ```
 
 </details>
@@ -182,4 +183,6 @@ msbuild DesktopSimulator.sln /p:Configuration=Release /p:Platform=x64
 
 本项目与 Microsoft 无关。Windows 与 Visual Studio 为 Microsoft Corporation 的商标。
 
-截图中的壁纸为《碧蓝档案》（Blue Archive）的同人作品。版权归原作者与权利人所有，不属于本项目的 MIT 许可范围。
+截图中的壁纸为《蔚蓝档案》（Blue Archive）的同人作品。版权归原作者与权利人所有，不属于本项目的 MIT 许可范围。
+
+Claude、Codex 和 Gemini 的名称与标志归各自所有者所有；参见 [TRADEMARKS.md](../../TRADEMARKS.md)。

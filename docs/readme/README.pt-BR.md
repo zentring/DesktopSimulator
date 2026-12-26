@@ -78,6 +78,7 @@ Ao iniciar, o aplicativo se conecta automaticamente e normalmente não pede nada
 | <img src="../images/icons/screenshot.png" width="24" alt="screenshot"> | Captura de tela para a área de trabalho |
 | <img src="../images/icons/ai-agent.png" width="24" alt="ai-agent"> | Configurações do controle por IA |
 | <img src="../images/icons/pause-ai.png" width="24" alt="pause-ai"> | Pausar ou retomar o controle por IA |
+| <img src="../images/icons/settings.png" width="24" alt="settings"> | Configurações |
 
 - A tecla Windows e `Alt+Tab` vão diretamente para a sessão enquanto a janela RDP tem o foco.
 - **Idioma**: segue a ordem dos idiomas de exibição do Windows e usa o primeiro compatível; se nenhum for, inglês. `--lang=<tag>` força um idioma: `en`, `zh-TW`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt-BR`, `ru`.
@@ -99,9 +100,9 @@ Uma ferramenta de IA trabalha dentro da Child Session, uma área de trabalho sep
 
 ### Configurar com uma ferramenta de IA
 
-Cole no Claude Code, Codex CLI ou Gemini CLI. Ela baixa e instala o DesktopSimulator sozinha, conferindo o download com o SHA-256 da versão. Normalmente nada é exigido de você; só se o Windows pedir a sua senha (veja Uso) ela para e pede. Etapas manuais: [configuração](../ai-setup.md).
+Cole no Claude Code, Codex CLI ou Gemini CLI. Ela baixa e instala o DesktopSimulator sozinha, conferindo o download com o SHA-256 da versão. Na primeira vez, talvez você precise agir: confirme a habilitação das Child Sessions (e o aviso do UAC, se aparecer) e digite sua senha se o Windows pedir (veja Uso). A ferramenta para e pede nesse momento. Etapas manuais: [configuração](../ai-setup.md).
 
-**O que o prompt faz:** baixa o zip da versão no GitHub e verifica seu SHA-256 com a soma de verificação publicada junto à versão; copia `DesktopSimulator.exe`, `sessionctl.exe` e `SessionAgent.exe` para `%LOCALAPPDATA%\DesktopSimulator\bin`; registra uma tarefa de logon por usuário que inicia o agente somente dentro de uma Child Session; registra na sua ferramenta de IA um servidor MCP chamado `desktop-simulator`. Para remover: use o botão Remover nas configurações do DesktopSimulator, apague essa pasta e execute `mcp remove desktop-simulator` da sua ferramenta.
+**O que o prompt faz:** baixa o zip da versão no GitHub e verifica seu SHA-256 com a soma de verificação publicada junto à versão; copia `DesktopSimulator.exe`, `sessionctl.exe` e `SessionAgent.exe` para `%LOCALAPPDATA%\DesktopSimulator\bin`; registra uma tarefa de logon por usuário que inicia o agente somente dentro de uma Child Session; instala a skill `desktop-simulator` se a ferramenta aceitar skills; registra na sua ferramenta de IA um servidor MCP chamado `desktop-simulator`. Para remover: use o botão Remover nas configurações do DesktopSimulator, apague essa pasta e execute `mcp remove desktop-simulator` da sua ferramenta. Apague também a pasta da skill `desktop-simulator`, se ela tiver sido instalada.
 
 ```text
 Set up DesktopSimulator AI control. Follow https://raw.githubusercontent.com/zentring/DesktopSimulator/main/docs/ai-setup.md
@@ -130,9 +131,9 @@ Never log out of the Child Session unless I ask.
 ## Requisitos
 
 - Windows 8.1 ou posterior, incluindo a edição Home; desenvolvido no Windows 11 e também testado no Windows 8.1 e 10. No Home, a página de configurações da Área de Trabalho Remota indica que não há suporte, mas as Child Sessions continuam funcionando
-- Conexões da Área de Trabalho Remota não desabilitadas (o valor de registro `fDenyTSConnections` é 0, o padrão). Ferramentas como o RDP Wrapper não são necessárias
-- **Child Sessions** habilitadas. O aplicativo verifica os dois primeiros itens na inicialização e explica na janela o que está faltando
-- Uma sessão iniciada com a senha da conta.
+- Exceto no Home: Área de Trabalho Remota ativada (Configurações > Sistema > Área de Trabalho Remota; o valor de registro `fDenyTSConnections` é 0). O Windows a mantém desativada por padrão. Ferramentas como o RDP Wrapper não são necessárias
+- **Child Sessions** habilitadas; se não estiverem, o aplicativo oferece habilitá-las na inicialização. Exceto no Home, ele também verifica a configuração da Área de Trabalho Remota e explica na janela quando está desativada
+- A senha da conta só é necessária quando o Windows não consegue entrar sozinho na Child Session. Ela é digitada na janela Segurança do Windows e nunca chega ao DesktopSimulator
 
 <details>
 <summary>Verificar e habilitar as Child Sessions</summary>
@@ -142,17 +143,17 @@ A Microsoft documenta apenas a via por API, sem opção nas configurações: [`W
 Verificar (privilégios padrão):
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
+Add-Type -Namespace Wts -Name ChildSessionQuery -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
 $enabled = $false
-[void][Wts.Api]::WTSIsChildSessionsEnabled([ref]$enabled)
+[void][Wts.ChildSessionQuery]::WTSIsChildSessionsEnabled([ref]$enabled)
 $enabled
 ```
 
 Habilitar e, em seguida, sair e entrar novamente. A documentação exige direitos de administrador; nos testes, também funcionou a partir de uma conta sem elevação no Windows 11 Home (build 26300):
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
-[Wts.Api]::WTSEnableChildSessions($true)
+Add-Type -Namespace Wts -Name ChildSessionEnable -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
+[Wts.ChildSessionEnable]::WTSEnableChildSessions($true)
 ```
 
 </details>
@@ -183,3 +184,5 @@ A saída é `bin\x64\Release\DesktopSimulator.exe`. O CRT e o ATL são vinculado
 Este projeto não é afiliado à Microsoft. Windows e Visual Studio são marcas registradas da Microsoft Corporation.
 
 O papel de parede na captura de tela é uma fan art de Blue Archive. Os direitos autorais pertencem ao criador original e aos detentores dos direitos, e estão fora da licença MIT deste projeto.
+
+Os nomes e logotipos do Claude, Codex e Gemini pertencem aos respectivos donos; consulte [TRADEMARKS.md](../../TRADEMARKS.md).

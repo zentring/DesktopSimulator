@@ -78,6 +78,7 @@ flowchart LR
 | <img src="../images/icons/screenshot.png" width="24" alt="screenshot"> | 바탕 화면에 스크린샷 저장 |
 | <img src="../images/icons/ai-agent.png" width="24" alt="ai-agent"> | AI 제어 설정 |
 | <img src="../images/icons/pause-ai.png" width="24" alt="pause-ai"> | AI 제어 일시중지 또는 재개 |
+| <img src="../images/icons/settings.png" width="24" alt="settings"> | 설정 |
 
 - RDP 창에 포커스가 있는 동안 Windows 키와 `Alt+Tab`은 세션으로 바로 전달됩니다.
 - **언어**는 Windows 설정의 표시 언어 순서를 따라 지원되는 첫 번째 언어를 사용하며, 없으면 영어를 사용합니다. `--lang=<태그>`로 직접 지정할 수 있습니다: `en`, `zh-TW`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt-BR`, `ru`.
@@ -99,9 +100,9 @@ AI 도구는 Child Session 안에서 작업합니다. 같은 계정의 별도 �
 
 ### AI 도구로 설정
 
-Claude Code, Codex CLI 또는 Gemini CLI에 붙여 넣습니다. AI가 DesktopSimulator를 직접 내려받아 설치하며, 다운로드를 릴리스의 SHA-256으로 검증합니다. 보통은 사용자가 할 일이 없고, Windows가 암호를 요구할 때만(사용법 참고) 멈추고 요청합니다. 수동 절차: [설정 방법](../ai-setup.md).
+Claude Code, Codex CLI 또는 Gemini CLI에 붙여 넣습니다. AI가 DesktopSimulator를 직접 내려받아 설치하며, 다운로드를 릴리스의 SHA-256으로 검증합니다. 처음에는 직접 조작해야 할 수 있습니다. Child Session 사용 설정을 승인하고(UAC가 표시되면 함께 승인), Windows가 암호를 요구하면 입력합니다(사용법 참고). 이때 AI는 멈추고 요청합니다. 수동 절차: [설정 방법](../ai-setup.md).
 
-**프롬프트가 하는 일:** GitHub에서 릴리스 zip을 내려받고 릴리스에 게시된 체크섬으로 SHA-256을 검증합니다. `DesktopSimulator.exe`, `sessionctl.exe`, `SessionAgent.exe`를 `%LOCALAPPDATA%\DesktopSimulator\bin`에 복사하고, Child Session 안에서만 에이전트를 시작하는 사용자별 로그온 작업을 등록하며, AI 도구에 `desktop-simulator`라는 MCP 서버를 등록합니다. 제거하려면 DesktopSimulator 설정에서 제거를 누르고 그 폴더를 삭제한 뒤 사용하는 도구의 `mcp remove desktop-simulator`를 실행합니다.
+**프롬프트가 하는 일:** GitHub에서 릴리스 zip을 내려받고 릴리스에 게시된 체크섬으로 SHA-256을 검증합니다. `DesktopSimulator.exe`, `sessionctl.exe`, `SessionAgent.exe`를 `%LOCALAPPDATA%\DesktopSimulator\bin`에 복사하고, Child Session 안에서만 에이전트를 시작하는 사용자별 로그온 작업을 등록하며, AI 도구에 `desktop-simulator`라는 MCP 서버를 등록합니다. 도구가 스킬을 지원하면 `desktop-simulator` 스킬을 설치합니다. 제거하려면 DesktopSimulator 설정에서 제거를 누르고 그 폴더를 삭제한 뒤 사용하는 도구의 `mcp remove desktop-simulator`를 실행합니다. 스킬을 설치했다면 `desktop-simulator` 스킬 폴더도 삭제합니다.
 
 ```text
 Set up DesktopSimulator AI control. Follow https://raw.githubusercontent.com/zentring/DesktopSimulator/main/docs/ai-setup.md
@@ -130,9 +131,9 @@ Never log out of the Child Session unless I ask.
 ## 요구 사항
 
 - Windows 8.1 이상(Home 포함). Windows 11에서 개발했으며 Windows 8.1, 10에서도 테스트했습니다. Home에서는 원격 데스크톱 설정 페이지가 지원되지 않는다고 표시하지만 Child Session은 동작함
-- 원격 데스크톱 연결이 비활성화되지 않았을 것(레지스트리 값 `fDenyTSConnections`가 0, 기본값). RDP Wrapper 같은 도구는 필요하지 않음
-- **Child Session** 활성화. 앱은 시작할 때 앞의 두 항목을 확인하고, 부족한 것을 창에 설명함
-- 계정 암호로 로그인한 세션.
+- Home 이외의 에디션: 원격 데스크톱이 켜져 있을 것(설정 > 시스템 > 원격 데스크톱, 레지스트리 값 `fDenyTSConnections`가 0). Windows 기본값은 꺼짐. RDP Wrapper 같은 도구는 필요하지 않음
+- **Child Session** 활성화. 비활성화 상태면 앱이 시작할 때 사용 설정할지 묻습니다. Home 이외에서는 원격 데스크톱 설정도 확인하고, 꺼져 있으면 창에 설명함
+- 계정 암호는 Windows가 Child Session에 자동으로 로그인하지 못할 때만 필요합니다. Windows 보안 창에 입력하며 DesktopSimulator에는 전달되지 않음
 
 <details>
 <summary>Child Session 확인 및 활성화</summary>
@@ -142,17 +143,17 @@ Microsoft는 설정 스위치 없이 API 방식만 문서화합니다. 활성화
 확인(표준 권한):
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
+Add-Type -Namespace Wts -Name ChildSessionQuery -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
 $enabled = $false
-[void][Wts.Api]::WTSIsChildSessionsEnabled([ref]$enabled)
+[void][Wts.ChildSessionQuery]::WTSIsChildSessionsEnabled([ref]$enabled)
 $enabled
 ```
 
-활성화한 뒤 로그아웃했다가 다시 로그인합니다. 문서에는 관리자 권한이 필요하다고 되어 있으나, 테스트에서는 Windows 11 Home(빌드 26300)의 관리자 권한이 아닌 계정에서도 성공했습니다:
+활성화한 뒤 로그아웃했다가 다시 로그인합니다. 문서에는 관리자 권한이 필요하다고 되어 있으나, 테스트에서는 Windows 11 Home(빌드 26300)의 권한을 상승하지 않은 상태에서도 성공했습니다:
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
-[Wts.Api]::WTSEnableChildSessions($true)
+Add-Type -Namespace Wts -Name ChildSessionEnable -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
+[Wts.ChildSessionEnable]::WTSEnableChildSessions($true)
 ```
 
 </details>
@@ -183,3 +184,5 @@ msbuild DesktopSimulator.sln /p:Configuration=Release /p:Platform=x64
 이 프로젝트는 Microsoft와 관련이 없습니다. Windows와 Visual Studio는 Microsoft Corporation의 상표입니다.
 
 스크린샷의 배경 화면은 Blue Archive(블루 아카이브)의 팬 아트입니다. 저작권은 원 제작자와 권리자에게 있으며, 이 프로젝트의 MIT 라이선스 범위에 포함되지 않습니다.
+
+Claude, Codex, Gemini의 이름과 로고는 각 소유자에게 있습니다. [TRADEMARKS.md](../../TRADEMARKS.md)를 참고하세요.

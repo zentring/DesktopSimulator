@@ -78,6 +78,7 @@ flowchart LR
 | <img src="../images/icons/screenshot.png" width="24" alt="screenshot"> | Снимок экрана на рабочий стол |
 | <img src="../images/icons/ai-agent.png" width="24" alt="ai-agent"> | Настройки управления ИИ |
 | <img src="../images/icons/pause-ai.png" width="24" alt="pause-ai"> | Приостановить или возобновить управление ИИ |
+| <img src="../images/icons/settings.png" width="24" alt="settings"> | Настройки |
 
 - Клавиша Windows и `Alt+Tab` передаются прямо в сеанс, пока окно RDP находится в фокусе.
 - **Язык**: следует порядку языков интерфейса Windows и берёт первый поддерживаемый, иначе английский. `--lang=<тег>` задаёт язык принудительно: `en`, `zh-TW`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt-BR`, `ru`.
@@ -99,9 +100,9 @@ flowchart LR
 
 ### Настройка через ИИ-инструмент
 
-Вставьте в Claude Code, Codex CLI или Gemini CLI. ИИ сам скачает и установит DesktopSimulator, сверив загрузку с SHA-256 релиза. Обычно от вас ничего не требуется; только если Windows запросит пароль (см. «Использование»), он остановится и попросит ввести его. Ручные шаги: [настройка](../ai-setup.md).
+Вставьте в Claude Code, Codex CLI или Gemini CLI. ИИ сам скачает и установит DesktopSimulator, сверив загрузку с SHA-256 релиза. При первом запуске может потребоваться ваше участие: подтвердите включение Child Sessions (и запрос UAC, если он появится) и введите пароль, если Windows его запросит (см. «Использование»). В этот момент ИИ остановится и попросит об этом. Ручные шаги: [настройка](../ai-setup.md).
 
-**Что делает промпт:** скачивает zip релиза с GitHub и проверяет его SHA-256 по контрольной сумме, опубликованной вместе с релизом; копирует `DesktopSimulator.exe`, `sessionctl.exe` и `SessionAgent.exe` в `%LOCALAPPDATA%\DesktopSimulator\bin`; регистрирует пользовательскую задачу входа, которая запускает агента только внутри Child Session; регистрирует в вашем ИИ-инструменте MCP-сервер `desktop-simulator`. Чтобы удалить: кнопка «Удалить» в настройках DesktopSimulator, удалить эту папку и выполнить `mcp remove desktop-simulator` вашего инструмента.
+**Что делает промпт:** скачивает zip релиза с GitHub и проверяет его SHA-256 по контрольной сумме, опубликованной вместе с релизом; копирует `DesktopSimulator.exe`, `sessionctl.exe` и `SessionAgent.exe` в `%LOCALAPPDATA%\DesktopSimulator\bin`; регистрирует пользовательскую задачу входа, которая запускает агента только внутри Child Session; устанавливает навык `desktop-simulator`, если инструмент поддерживает навыки; регистрирует в вашем ИИ-инструменте MCP-сервер `desktop-simulator`. Чтобы удалить: кнопка «Удалить» в настройках DesktopSimulator, удалить эту папку и выполнить `mcp remove desktop-simulator` вашего инструмента. Если навык был установлен, удалите также папку навыка `desktop-simulator`.
 
 ```text
 Set up DesktopSimulator AI control. Follow https://raw.githubusercontent.com/zentring/DesktopSimulator/main/docs/ai-setup.md
@@ -130,9 +131,9 @@ Never log out of the Child Session unless I ask.
 ## Требования
 
 - Windows 8.1 и новее, включая Home; разработано на Windows 11 и также протестировано на Windows 8.1 и 10. В Home страница настроек удалённого рабочего стола сообщает, что функция не поддерживается, но Child Sessions работают
-- Подключения удалённого рабочего стола не отключены (значение реестра `fDenyTSConnections` равно 0, это значение по умолчанию). Такие средства, как RDP Wrapper, не нужны
-- Включённые **Child Sessions**. При запуске приложение проверяет первые два пункта и сообщает в окне, чего не хватает
-- Сеанс, в который выполнен вход по паролю учётной записи.
+- Кроме Home: удалённый рабочий стол включён («Параметры > Система > Удалённый рабочий стол»; значение реестра `fDenyTSConnections` равно 0). В Windows он по умолчанию выключен. Такие средства, как RDP Wrapper, не нужны
+- Включённые **Child Sessions**; если они выключены, приложение при запуске предлагает включить их. Кроме Home, оно также проверяет настройку удалённого рабочего стола и сообщает в окне, если он выключен
+- Пароль учётной записи нужен только тогда, когда Windows не может сама выполнить вход в Child Session. Он вводится в окне «Безопасность Windows» и не передаётся DesktopSimulator
 
 <details>
 <summary>Проверка и включение Child Sessions</summary>
@@ -142,17 +143,17 @@ Microsoft документирует только путь через API, бе�
 Проверка (стандартные привилегии):
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
+Add-Type -Namespace Wts -Name ChildSessionQuery -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
 $enabled = $false
-[void][Wts.Api]::WTSIsChildSessionsEnabled([ref]$enabled)
+[void][Wts.ChildSessionQuery]::WTSIsChildSessionsEnabled([ref]$enabled)
 $enabled
 ```
 
 Включение, затем выход из системы и повторный вход. Документация требует прав администратора; при тестировании вызов также удался из учётной записи без повышения прав в Windows 11 Home (сборка 26300):
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
-[Wts.Api]::WTSEnableChildSessions($true)
+Add-Type -Namespace Wts -Name ChildSessionEnable -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
+[Wts.ChildSessionEnable]::WTSEnableChildSessions($true)
 ```
 
 </details>
@@ -183,3 +184,5 @@ msbuild DesktopSimulator.sln /p:Configuration=Release /p:Platform=x64
 Проект не связан с Microsoft. Windows и Visual Studio являются товарными знаками Microsoft Corporation.
 
 Обои на снимке экрана — фан-арт по игре Blue Archive. Авторские права принадлежат первоначальному автору и правообладателям и не покрываются лицензией MIT этого проекта.
+
+Названия и логотипы Claude, Codex и Gemini принадлежат их владельцам; см. [TRADEMARKS.md](../../TRADEMARKS.md).

@@ -78,6 +78,7 @@ Beim Start verbindet sich die App automatisch und fragt normalerweise nichts ab.
 | <img src="../images/icons/screenshot.png" width="24" alt="screenshot"> | Screenshot auf den Desktop |
 | <img src="../images/icons/ai-agent.png" width="24" alt="ai-agent"> | Einstellungen der KI-Steuerung |
 | <img src="../images/icons/pause-ai.png" width="24" alt="pause-ai"> | KI-Steuerung pausieren oder fortsetzen |
+| <img src="../images/icons/settings.png" width="24" alt="settings"> | Einstellungen |
 
 - Die Windows-Taste und `Alt+Tab` gehen direkt in die Sitzung, solange das RDP-Fenster den Fokus hat.
 - **Sprache**: folgt der Reihenfolge der Windows-Anzeigesprachen und nimmt die erste unterstützte, sonst Englisch. Mit `--lang=<Tag>` lässt sie sich erzwingen: `en`, `zh-TW`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt-BR`, `ru`.
@@ -99,9 +100,9 @@ Ein KI-Tool arbeitet in der Child Session, einem getrennten Desktop desselben Ko
 
 ### Mit einem KI-Tool einrichten
 
-In Claude Code, Codex CLI oder Gemini CLI einfügen. Sie lädt DesktopSimulator selbst herunter, installiert es und prüft den Download gegen den SHA-256 des Releases. Normalerweise ist nichts von Ihnen nötig; nur wenn Windows nach Ihrem Passwort fragt (siehe Verwendung), hält sie an und bittet darum. Manuelle Schritte: [Einrichtung](../ai-setup.md).
+In Claude Code, Codex CLI oder Gemini CLI einfügen. Sie lädt DesktopSimulator selbst herunter, installiert es und prüft den Download gegen den SHA-256 des Releases. Beim ersten Mal kann Ihr Eingreifen nötig sein: Bestätigen Sie das Aktivieren der Child Sessions (und gegebenenfalls die UAC-Abfrage) und geben Sie Ihr Passwort ein, wenn Windows danach fragt (siehe Verwendung). Das Tool hält dann an und bittet darum. Manuelle Schritte: [Einrichtung](../ai-setup.md).
 
-**Was der Prompt tut:** lädt das Release-Zip von GitHub herunter und prüft dessen SHA-256 gegen die mit dem Release veröffentlichte Prüfsumme; kopiert `DesktopSimulator.exe`, `sessionctl.exe` und `SessionAgent.exe` nach `%LOCALAPPDATA%\DesktopSimulator\bin`; registriert eine benutzerbezogene Anmeldeaufgabe, die den Agent nur innerhalb einer Child Session startet; registriert in Ihrem KI-Tool einen MCP-Server namens `desktop-simulator`. Zum Entfernen: Schaltfläche „Entfernen“ in den Einstellungen von DesktopSimulator, den Ordner löschen und `mcp remove desktop-simulator` Ihres Tools ausführen.
+**Was der Prompt tut:** lädt das Release-Zip von GitHub herunter und prüft dessen SHA-256 gegen die mit dem Release veröffentlichte Prüfsumme; kopiert `DesktopSimulator.exe`, `sessionctl.exe` und `SessionAgent.exe` nach `%LOCALAPPDATA%\DesktopSimulator\bin`; registriert eine benutzerbezogene Anmeldeaufgabe, die den Agent nur innerhalb einer Child Session startet; installiert den Skill `desktop-simulator`, falls das Tool Skills unterstützt; registriert in Ihrem KI-Tool einen MCP-Server namens `desktop-simulator`. Zum Entfernen: Schaltfläche „Entfernen“ in den Einstellungen von DesktopSimulator, den Ordner löschen und `mcp remove desktop-simulator` Ihres Tools ausführen. Falls der Skill installiert wurde, auch den Skill-Ordner `desktop-simulator` löschen.
 
 ```text
 Set up DesktopSimulator AI control. Follow https://raw.githubusercontent.com/zentring/DesktopSimulator/main/docs/ai-setup.md
@@ -130,9 +131,9 @@ Never log out of the Child Session unless I ask.
 ## Voraussetzungen
 
 - Windows 8.1 oder neuer, einschließlich Home; entwickelt unter Windows 11 und zusätzlich unter Windows 8.1 und 10 getestet. Unter Home meldet die Einstellungsseite für Remotedesktop die Funktion als nicht unterstützt, Child Sessions funktionieren dennoch
-- Remotedesktopverbindungen nicht deaktiviert (Registrierungswert `fDenyTSConnections` ist 0, der Standardwert). Werkzeuge wie RDP Wrapper sind nicht nötig
-- **Child Sessions** aktiviert. Die App prüft die ersten beiden Punkte beim Start und erklärt im Fenster, was fehlt
-- Eine Sitzung, die mit dem Kontopasswort angemeldet ist.
+- Außer unter Home: Remotedesktop eingeschaltet (Einstellungen > System > Remotedesktop; Registrierungswert `fDenyTSConnections` ist 0). Windows hat ihn standardmäßig ausgeschaltet. Werkzeuge wie RDP Wrapper sind nicht nötig
+- **Child Sessions** aktiviert; falls nicht, bietet die App beim Start an, sie zu aktivieren. Außer unter Home prüft sie auch die Remotedesktop-Einstellung und erklärt im Fenster, wenn sie ausgeschaltet ist
+- Das Kontopasswort ist nur nötig, wenn Windows die Child Session nicht selbst anmelden kann. Es wird im Fenster „Windows-Sicherheit“ eingegeben und erreicht DesktopSimulator nie
 
 <details>
 <summary>Child Sessions prüfen und aktivieren</summary>
@@ -142,17 +143,17 @@ Microsoft dokumentiert nur den Weg über die API, keinen Schalter in den Einstel
 Prüfen (Standardrechte):
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
+Add-Type -Namespace Wts -Name ChildSessionQuery -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
 $enabled = $false
-[void][Wts.Api]::WTSIsChildSessionsEnabled([ref]$enabled)
+[void][Wts.ChildSessionQuery]::WTSIsChildSessionsEnabled([ref]$enabled)
 $enabled
 ```
 
 Aktivieren, danach ab- und wieder anmelden. Laut Dokumentation sind Administratorrechte erforderlich; im Test gelang es unter Windows 11 Home (Build 26300) auch aus einem Konto ohne erhöhte Rechte:
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
-[Wts.Api]::WTSEnableChildSessions($true)
+Add-Type -Namespace Wts -Name ChildSessionEnable -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
+[Wts.ChildSessionEnable]::WTSEnableChildSessions($true)
 ```
 
 </details>
@@ -183,3 +184,5 @@ Die Ausgabe ist `bin\x64\Release\DesktopSimulator.exe`. CRT und ATL sind statisc
 Dieses Projekt steht in keiner Verbindung zu Microsoft. Windows und Visual Studio sind Marken der Microsoft Corporation.
 
 Das Hintergrundbild im Screenshot ist Fan-Art zu Blue Archive. Das Urheberrecht liegt bei der ursprünglichen Urheberin bzw. dem ursprünglichen Urheber und den Rechteinhabern und fällt nicht unter die MIT-Lizenz dieses Projekts.
+
+Die Namen und Logos von Claude, Codex und Gemini gehören ihren jeweiligen Inhabern; siehe [TRADEMARKS.md](../../TRADEMARKS.md).

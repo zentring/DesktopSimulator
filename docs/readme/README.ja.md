@@ -4,7 +4,7 @@
 
 # Desktop Simulator
 
-**Windows タブレットをシミュレート: タッチ、回転、解像度。Visual Studio は不要。**
+**Windows タブレットをシミュレート：タッチ、回転、解像度。Visual Studio は不要。**
 
 <img src="../images/demo.gif" alt="ホスト上の Claude Code がシミュレーターを操作中。画面周囲のグローとバッジが AI の操作を示す" width="1100">
 
@@ -23,7 +23,7 @@ Visual Studio 2012/2013 に同梱されていた Windows Simulator を、Windows
 ## シミュレーター
 
 <div align="center">
-<img src="../images/screenshot.jpg" alt="左: ホストの Windows 11。右: Desktop Simulator 内の同じビルドの Windows 11。Windows 8 タブレットのフレームの右側にツールバーがある" width="1100">
+<img src="../images/screenshot.jpg" alt="左：ホストの Windows 11。右：Desktop Simulator 内の同じビルドの Windows 11。Windows 8 タブレットのフレームの右側にツールバーがある" width="1100">
 </div>
 
 ### 機能
@@ -57,9 +57,9 @@ flowchart LR
     Touch -. "InjectTouchInput<br/>MS-RDPEI" .-> Child
 ```
 
-- 画面は **Child Session** から取得する。Child Session は Windows に組み込まれた入れ子のローカルセッションで、ホストの Windows インストール、ユーザープロファイル、ファイルシステムを共有する。
-- タッチはアプリ自身のウィンドウに `InjectTouchInput` で注入され、RDP コントロールが MS-RDPEI で転送する。タッチ自体はセッション内のエージェントを必要としない。
-- 解像度、物理サイズ、向き、スケールは `UpdateSessionDisplaySettings` により、再接続なしでリアルタイムに適用される。
+- 画面は **Child Session** から取得します。Child Session は Windows に組み込まれた入れ子のローカルセッションで、ホストのインストール済み Windows、ユーザープロファイル、ファイルシステムを共有します。
+- タッチはアプリ自身のウィンドウに `InjectTouchInput` で注入され、RDP コントロールが MS-RDPEI で転送します。タッチ自体はセッション内のエージェントを必要としません。
+- 解像度、物理サイズ、向き、スケールは `UpdateSessionDisplaySettings` により、再接続なしでリアルタイムに適用されます。
 
 ### 使い方
 
@@ -69,7 +69,7 @@ flowchart LR
 |---|---|
 | <img src="../images/icons/close.png" width="24" alt="close"> <img src="../images/icons/minimize.png" width="24" alt="minimize"> | 閉じる、最小化 |
 | <img src="../images/icons/topmost.png" width="24" alt="topmost"> | 常に手前に表示 |
-| <img src="../images/icons/touch.png" width="24" alt="touch"> | シングルフィンガータッチの オン/オフ |
+| <img src="../images/icons/touch.png" width="24" alt="touch"> | シングルフィンガータッチのオン/オフ |
 | <img src="../images/icons/pinch-zoom.png" width="24" alt="pinch-zoom"> | ピンチでズームのオン/オフ |
 | <img src="../images/icons/rotate-gesture.png" width="24" alt="rotate-gesture"> | 2 本指回転のオン/オフ |
 | <img src="../images/icons/rotate-clockwise.png" width="24" alt="rotate-clockwise"> <img src="../images/icons/rotate-counterclockwise.png" width="24" alt="rotate-counterclockwise"> | 時計回り、反時計回りに回転 |
@@ -78,30 +78,31 @@ flowchart LR
 | <img src="../images/icons/screenshot.png" width="24" alt="screenshot"> | デスクトップにスクリーンショットを保存 |
 | <img src="../images/icons/ai-agent.png" width="24" alt="ai-agent"> | AI 操作の設定 |
 | <img src="../images/icons/pause-ai.png" width="24" alt="pause-ai"> | AI 操作の一時停止と再開 |
+| <img src="../images/icons/settings.png" width="24" alt="settings"> | 設定 |
 
-- RDP ウィンドウにフォーカスがある間、Windows キーと `Alt+Tab` はそのままセッションに送られる。
-- **言語**は Windows の設定にある表示言語の優先順位に従い、対応している最初の言語を使います。どれも対応していない場合は英語です。`--lang=<タグ>` で上書きできます: `en`, `zh-TW`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt-BR`, `ru`。
-- **Ctrl+Alt+T** でタッチモードを強制的に無効にする。RDP コントロールにフォーカスがある間、キー入力はセッションに送られるため、このエスケープ用ホットキーはシミュレーター自身が横取りする。
-- **Ctrl+Alt+P** でいつでも AI 操作を一時停止・再開できる。ウィンドウを最小化していても有効。
-- ウィンドウを閉じると切断のみ行う。Child Session はサインアウトされず、プログラムと状態は次回の接続まで残る。
-- セッション内でサインアウトすると、シミュレーターが閉じる。
+- RDP ウィンドウにフォーカスがある間、Windows キーと `Alt+Tab` はそのままセッションに送られます。
+- **言語**は Windows の設定にある表示言語の優先順位に従い、対応している最初の言語を使います。どれも対応していない場合は英語です。`--lang=<タグ>` で上書きできます：`en`, `zh-TW`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt-BR`, `ru`。
+- **Ctrl+Alt+T** でタッチモードを強制的に無効にします。RDP コントロールにフォーカスがある間、キー入力はセッションに送られるため、このエスケープ用ホットキーはシミュレーター側で直接処理します。
+- **Ctrl+Alt+P** でいつでも AI 操作を一時停止・再開できます。ウィンドウを最小化していても有効です。
+- ウィンドウを閉じると切断のみ行います。Child Session はサインアウトされず、プログラムと状態は次回の接続まで残ります。
+- セッション内でサインアウトすると、シミュレーターが閉じます。
 
 ## AI 操作
 
 AI ツールは Child Session の中で作業します。同じアカウントの独立したデスクトップで、ファイルは共有されますが、開いているウィンドウと入力は共有されません。その中でスクリーンショット、クリック、入力を行い、手元のマウス、キーボード、ウィンドウには触れません。
 
-**サンドボックスではありません。** Child Session は同じ Windows アカウントです。ファイル、プロファイル、ネットワークは共有され、デスクトップ、ウィンドウ、入力だけが分かれています。エージェントは `127.0.0.1` でランダムなトークンを使って待ち受け、トークンは自分のアカウントだけが読めますが、自分のアカウントで動くプログラムなら誰でも使えます。サインイン中の他のセッションと同じ扱いにしてください。[セキュリティとインストールの詳細](../security.md)（英語）。
+**サンドボックスではありません。** Child Session は同じ Windows アカウントです。ファイル、プロファイル、ネットワークは共有され、デスクトップ、ウィンドウ、入力だけが分かれています。エージェントは `127.0.0.1` でランダムなトークンを使って待ち受け、トークンは自分のアカウントだけが読めますが、自分のアカウントで動くプログラムならどれでも使えます。サインイン中の他のセッションと同じ扱いにしてください。[セキュリティとインストールの詳細](../security.md)（英語）。
 
-- **分離**: 操作は Child Session 内のエージェント経由で送られ、ホストの入力は使いません。AI の作業中も自分の作業を続けられます。
-- **見える**: AI の操作中は画面の周囲にグローと、クライアント名を示すバッジが表示され、操作が止まって約 2.5 秒後に消えます。設定で無効にできます。
-- **いつでも止められる**: 一時停止ボタン（または Ctrl+Alt+P）で、エージェントはすべての呼び出しを拒否し、AI が起動したプログラムを凍結します。設定から、それらのプログラムの終了やエージェントの停止もできます。[詳細](../security.md)（英語）。
-- **任意の MCP クライアント**: `sessionctl mcp` は MCP サーバーで、Claude、Codex、Gemini 共通のスキルも付属します: [設定方法](../ai-setup.md)
+- **分離**：操作は Child Session 内のエージェント経由で送られ、ホストの入力は使いません。AI の作業中も自分の作業を続けられます。
+- **視覚的なフィードバック**：AI の操作中は画面の周囲にグローと、クライアント名を示すバッジが表示され、操作が止まって約 2.5 秒後に消えます。設定で無効にできます。
+- **一時停止**：一時停止ボタン（または Ctrl+Alt+P）で、エージェントはすべての呼び出しを拒否し、AI が起動したプログラムを凍結します。設定から、それらのプログラムの終了やエージェントの停止もできます。[詳細](../security.md)（英語）。
+- **任意の MCP クライアント**：`sessionctl mcp` は MCP サーバーで、Claude、Codex、Gemini 共通のスキルも付属します：[設定方法](../ai-setup.md)。
 
 ### AI ツールでセットアップ
 
-Claude Code、Codex CLI、Gemini CLI に貼り付けます。AI が DesktopSimulator のダウンロードとインストールを自分で行い、ダウンロードをリリースの SHA-256 で検証します。通常は何も操作する必要がなく、Windows がパスワードを求めたときだけ（「使い方」参照）止まって依頼します。手動の手順：[セットアップ](../ai-setup.md)。
+Claude Code、Codex CLI、Gemini CLI に貼り付けます。AI が DesktopSimulator のダウンロードとインストールを自動で行い、ダウンロードをリリースの SHA-256 で検証します。初回は操作が必要になることがあります。Child Sessions の有効化を承認し（UAC が表示された場合はそれも）、Windows がパスワードを求めた場合は入力してください（「使い方」参照）。その際、AI は処理を一時停止して操作を依頼します。手動の手順：[セットアップ](../ai-setup.md)。
 
-**プロンプトが行うこと：** GitHub からリリースの zip をダウンロードし、リリースに添付されたチェックサムで SHA-256 を検証します。`DesktopSimulator.exe`、`sessionctl.exe`、`SessionAgent.exe` を `%LOCALAPPDATA%\DesktopSimulator\bin` にコピーし、Child Session の中だけでエージェントを起動するユーザー単位のログオンタスクを登録し、AI ツールに `desktop-simulator` という名前の MCP サーバーを登録します。削除するには、DesktopSimulator の設定で「削除」を押し、そのフォルダを削除して、お使いのツールの `mcp remove desktop-simulator` を実行します。
+**このプロンプトで実行される内容：** GitHub からリリースの zip をダウンロードし、リリースに添付されたチェックサムで SHA-256 を検証します。`DesktopSimulator.exe`、`sessionctl.exe`、`SessionAgent.exe` を `%LOCALAPPDATA%\DesktopSimulator\bin` にコピーし、Child Session の中だけでエージェントを起動するユーザー単位のログオンタスクを登録し、AI ツールに `desktop-simulator` という名前の MCP サーバーを登録します。ツールがスキルに対応していれば `desktop-simulator` スキルをインストールします。削除するには、DesktopSimulator の設定で「削除」を押し、そのフォルダを削除して、お使いのツールの `mcp remove desktop-simulator` を実行します。スキルをインストールした場合は、`desktop-simulator` のスキルフォルダも削除してください。
 
 ```text
 Set up DesktopSimulator AI control. Follow https://raw.githubusercontent.com/zentring/DesktopSimulator/main/docs/ai-setup.md
@@ -129,30 +130,30 @@ Never log out of the Child Session unless I ask.
 
 ## 要件
 
-- Windows 8.1 以降（Home を含む）。開発は Windows 11 で行い、Windows 8.1、10 でもテスト済み。Home では「リモート デスクトップ」の設定ページに非対応と表示されるが、Child Session は動作する
-- リモート デスクトップ接続が無効化されていないこと（レジストリ値 `fDenyTSConnections` が 0、既定値）。RDP Wrapper などのツールは不要
-- **Child Sessions** が有効であること。アプリは起動時に最初の 2 項目を確認し、不足しているものをウィンドウ内に表示する
-- アカウントのパスワードでサインインしたセッション。
+- Windows 8.1 以降（Home を含む）。開発は Windows 11 で行い、Windows 8.1、10 でもテスト済みです。Home では「リモート デスクトップ」の設定ページに非対応と表示されますが、Child Session は動作します
+- Home 以外：リモート デスクトップが有効であること（「設定 > システム > リモート デスクトップ」、レジストリ値 `fDenyTSConnections` が 0）。Windows の既定では無効です。RDP Wrapper などのツールは不要です
+- **Child Sessions** が有効であること。無効な場合、アプリは起動時に有効化するかどうかを確認します。Home 以外ではリモート デスクトップの設定も確認し、無効ならウィンドウ内に表示します
+- アカウントのパスワードは、Windows が Child Session に自動でサインインできない場合にのみ必要です。Windows のセキュリティ画面に入力するもので、DesktopSimulator には渡りません
 
 <details>
 <summary>Child Sessions の確認と有効化</summary>
 
 Microsoft が公開しているのは API による方法のみで、設定画面のスイッチはありません。有効化は [`WTSEnableChildSessions`](https://learn.microsoft.com/windows/win32/api/wtsapi32/nf-wtsapi32-wtsenablechildsessions)、確認は [`WTSIsChildSessionsEnabled`](https://learn.microsoft.com/windows/win32/api/wtsapi32/nf-wtsapi32-wtsischildsessionsenabled) です。
 
-確認（標準権限）:
+確認（標準権限）：
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
+Add-Type -Namespace Wts -Name ChildSessionQuery -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
 $enabled = $false
-[void][Wts.Api]::WTSIsChildSessionsEnabled([ref]$enabled)
+[void][Wts.ChildSessionQuery]::WTSIsChildSessionsEnabled([ref]$enabled)
 $enabled
 ```
 
-有効化後、サインアウトして再度サインインします。ドキュメントでは管理者権限が必要とされていますが、テストでは Windows 11 Home（ビルド 26300）の非昇格アカウントからでも成功しました:
+有効化後、サインアウトして再度サインインします。ドキュメントでは管理者権限が必要とされていますが、テストでは Windows 11 Home（ビルド 26300）で、昇格せず標準権限のままでも成功しました：
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
-[Wts.Api]::WTSEnableChildSessions($true)
+Add-Type -Namespace Wts -Name ChildSessionEnable -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
+[Wts.ChildSessionEnable]::WTSEnableChildSessions($true)
 ```
 
 </details>
@@ -169,8 +170,8 @@ msbuild DesktopSimulator.sln /p:Configuration=Release /p:Platform=x64
 
 ## 既知の制限
 
-- **スクリーンショットは表示されているピクセルを取得する。** ウィンドウが縮小表示されている場合、画像はセッション解像度に拡大し直されるため、縮小で失われたディテールは戻らない。
-- セッションのキーボードレイアウトはローカルの設定と同期されない。
+- **スクリーンショットは表示されているピクセルを取得します。** ウィンドウが縮小表示されている場合、画像はセッション解像度に拡大し直されるため、縮小で失われたディテールは戻りません。
+- セッションのキーボードレイアウトはローカルの設定と同期されません。
 
 ## ドキュメント
 
@@ -183,3 +184,5 @@ msbuild DesktopSimulator.sln /p:Configuration=Release /p:Platform=x64
 本プロジェクトは Microsoft とは無関係です。Windows および Visual Studio は Microsoft Corporation の商標です。
 
 スクリーンショットの壁紙は『ブルーアーカイブ』のファンアートです。著作権は原作者および権利者に帰属し、本プロジェクトの MIT ライセンスの対象外です。
+
+Claude、Codex、Gemini の名称とロゴは各所有者に帰属します。[TRADEMARKS.md](../../TRADEMARKS.md) を参照してください。

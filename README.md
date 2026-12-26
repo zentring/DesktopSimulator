@@ -78,6 +78,7 @@ On launch the app connects automatically and normally asks for nothing. Only whe
 | <img src="docs/images/icons/screenshot.png" width="24" alt="screenshot"> | Screenshot to the desktop |
 | <img src="docs/images/icons/ai-agent.png" width="24" alt="ai-agent"> | AI control settings |
 | <img src="docs/images/icons/pause-ai.png" width="24" alt="pause-ai"> | Pause or resume AI control |
+| <img src="docs/images/icons/settings.png" width="24" alt="settings"> | Settings |
 
 - The Windows key and `Alt+Tab` go straight into the session while the RDP window has focus.
 - **Language** follows the preferred display languages in Windows settings, in order, and falls back to English. `--lang=<tag>` overrides it: `en`, `zh-TW`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt-BR`, `ru`.
@@ -99,9 +100,9 @@ An AI tool works inside the Child Session, a separate desktop of the same accoun
 
 ### Set up with an AI tool
 
-Paste this into Claude Code, Codex CLI or Gemini CLI. It downloads and installs DesktopSimulator itself, checking the download against the release's SHA-256. Normally nothing needs you; only if Windows asks for your password (see Usage) does it stop and ask. Manual steps: [setup](docs/ai-setup.md).
+Paste this into Claude Code, Codex CLI or Gemini CLI. It downloads and installs DesktopSimulator itself, checking the download against the release's SHA-256. The first run may need you: confirm enabling Child Sessions (and the UAC prompt, if shown), and enter your password if Windows asks for it (see Usage). The tool stops and asks then. Manual steps: [setup](docs/ai-setup.md).
 
-**What the prompt does:** downloads the release zip from GitHub and verifies its SHA-256 against the checksum published with the release; copies `DesktopSimulator.exe`, `sessionctl.exe` and `SessionAgent.exe` to `%LOCALAPPDATA%\DesktopSimulator\bin`; registers a per-user logon task that starts the agent only inside a Child Session; registers an MCP server named `desktop-simulator` in your AI tool. To remove it: use the Remove button in DesktopSimulator's Settings, delete that folder, and run your tool's `mcp remove desktop-simulator`.
+**What the prompt does:** downloads the release zip from GitHub and verifies its SHA-256 against the checksum published with the release; copies `DesktopSimulator.exe`, `sessionctl.exe` and `SessionAgent.exe` to `%LOCALAPPDATA%\DesktopSimulator\bin`; registers a per-user logon task that starts the agent only inside a Child Session; installs the `desktop-simulator` skill if the tool supports skills; registers an MCP server named `desktop-simulator` in your AI tool. To remove it: use the Remove button in DesktopSimulator's Settings, delete that folder, and run your tool's `mcp remove desktop-simulator`. Also delete the `desktop-simulator` skill folder if one was installed.
 
 ```text
 Set up DesktopSimulator AI control. Follow https://raw.githubusercontent.com/zentring/DesktopSimulator/main/docs/ai-setup.md
@@ -130,9 +131,9 @@ Never log out of the Child Session unless I ask.
 ## Requirements
 
 - Windows 8.1 or later, Home included; developed on Windows 11 and also tested on Windows 8.1 and 10. On Home, the Remote Desktop settings page reports it as unsupported, but Child Sessions still work
-- Remote Desktop connections not disabled (registry value `fDenyTSConnections` is 0, the default). Tools such as RDP Wrapper are not needed
-- **Child Sessions** enabled. The app checks the first two items at startup and explains in the window what is missing
-- A session signed in with an account password.
+- Except on Home: Remote Desktop turned on (Settings > System > Remote Desktop; registry value `fDenyTSConnections` is 0). Windows has it off by default. Tools such as RDP Wrapper are not needed
+- **Child Sessions** enabled; if not, the app offers to enable them at startup. Except on Home, it also checks the Remote Desktop setting and explains in the window when it is off
+- An account password only when Windows cannot sign the Child Session in by itself. It is typed into the Windows Security window and never reaches DesktopSimulator
 
 <details>
 <summary>Check and enable Child Sessions</summary>
@@ -142,17 +143,17 @@ Microsoft documents only the API route, no settings switch: [`WTSEnableChildSess
 Check (standard privileges):
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
+Add-Type -Namespace Wts -Name ChildSessionQuery -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSIsChildSessionsEnabled(out bool enabled);'
 $enabled = $false
-[void][Wts.Api]::WTSIsChildSessionsEnabled([ref]$enabled)
+[void][Wts.ChildSessionQuery]::WTSIsChildSessionsEnabled([ref]$enabled)
 $enabled
 ```
 
 Enable, then sign out and back in. The documentation requires administrator rights; in testing it also succeeded from a non-elevated account on Windows 11 Home (build 26300):
 
 ```powershell
-Add-Type -Namespace Wts -Name Api -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
-[Wts.Api]::WTSEnableChildSessions($true)
+Add-Type -Namespace Wts -Name ChildSessionEnable -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError=true)] public static extern bool WTSEnableChildSessions(bool enable);'
+[Wts.ChildSessionEnable]::WTSEnableChildSessions($true)
 ```
 
 </details>

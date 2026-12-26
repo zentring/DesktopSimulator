@@ -35,6 +35,7 @@ constexpr IconFile kIconFiles[] = {
     {simulator::Icon::Screenshot, L"screenshot"},
     {simulator::Icon::AiAgent, L"ai-agent"},
     {simulator::Icon::PauseAi, L"pause-ai"},
+    {simulator::Icon::Settings, L"settings"},
 };
 
 Gdiplus::Color ToGdiplusColor(COLORREF color) {
